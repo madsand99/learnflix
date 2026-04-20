@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LearnFlix - TED Talks Learning Library</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #101010;
+            color: white;
+            /* Hide scrollbar for a cleaner app feel */
+            scrollbar-width: none; 
+            -ms-overflow-style: none;
+        }
+        body::-webkit-scrollbar {
+            display: none;
+        }
+        .animate-fade-in { animation: fadeIn 0.5s ease-out forwards; }
+        .animate-fade-in-up { animation: fadeInUp 0.6s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    </style>
+</head>
+<body class="selection:bg-red-600 selection:text-white">
+
+    <!-- Main Application Container -->
+    <div id="app"></div>
+
+    <script>
+        // --- TRANSCRIPT-SYNCED DATA (Official TED Channel Only) ---
+        const SOURCE_VIDEOS = [
+          // --- TECHNOLOGY ---
+          { id: 'ted-sal-khan', title: "How AI could save (not destroy) education", author: "Sal Khan | TED", youtubeId: "hJP5GqnTrOU", genre: "Technology", duration: "15:32", requiredXP: 0, coreDrive: "Empowerment", tags: ["AI", "Education"], desc: "Sal Khan discusses how AI has the potential to transform education with personalized tutors.", snackable: false },
+          { id: 'ted-linus', title: "The mind behind Linux", author: "Linus Torvalds | TED", youtubeId: "o8NPllzkFhE", genre: "Technology", duration: "21:24", requiredXP: 0, coreDrive: "Empowerment", tags: ["Open Source", "Software"], desc: "Linus Torvalds talks about the creation of Linux and Git, and his approach to work.", snackable: false },
+          { id: 'ted-ray-k', title: "Get ready for hybrid thinking", author: "Ray Kurzweil | TED", youtubeId: "PVXjSnjVWBY", genre: "Technology", duration: "09:48", requiredXP: 0, coreDrive: "Epic Meaning", tags: ["Future", "AI"], desc: "Ray Kurzweil predicts how our brains will connect to the cloud in the near future.", snackable: true },
+          { id: 'ted-jaron-l', title: "How we need to remake the internet", author: "Jaron Lanier | TED", youtubeId: "qQ-PUXPVlos", genre: "Technology", duration: "14:14", requiredXP: 0, coreDrive: "Avoidance", tags: ["Internet", "Society"], desc: "Jaron Lanier discusses the flaws of the ad-driven internet model and proposes a new way.", snackable: true },
+          { id: 'ted-sherry-t', title: "Connected, but alone?", author: "Sherry Turkle | TED", youtubeId: "t7Xr3AsBEK4", genre: "Technology", duration: "19:48", requiredXP: 0, coreDrive: "Social Influence", tags: ["Communication", "Society"], desc: "Sherry Turkle studies how our devices and online personas are redefining human connection.", snackable: false },
+          { id: 'ted-joy-b', title: "How I'm fighting bias in algorithms", author: "Joy Buolamwini | TED", youtubeId: "UG_X_7g63rY", genre: "Technology", duration: "08:44", requiredXP: 0, coreDrive: "Epic Meaning", tags: ["AI", "Ethics"], desc: "Joy Buolamwini explores the social implications of facial recognition and AI bias.", snackable: true },
+          { id: 'ted-chris-u', title: "How AI is making it easier to diagnose disease", author: "Chris Urmson | TED", youtubeId: "tiwVMrTLUWg", genre: "Technology", duration: "15:20", requiredXP: 0, coreDrive: "Empowerment", tags: ["AI", "Self-Driving"], desc: "Chris Urmson discusses the future and mechanics of self-driving cars.", snackable: false }, 
+          { id: 'ted-bostrom', title: "What happens when our computers get smarter than we are?", author: "Nick Bostrom | TED", youtubeId: "MnT1xgZgkpk", genre: "Technology", duration: "16:31", requiredXP: 0, coreDrive: "Unpredictability", tags: ["AI", "Philosophy"], desc: "Nick Bostrom asks the hard questions about the future of superintelligent AI.", snackable: false },
+          { id: 'ted-tristan-h', title: "How a handful of tech companies control billions of minds", author: "Tristan Harris | TED", youtubeId: "C74amJRp730", genre: "Technology", duration: "17:02", requiredXP: 0, coreDrive: "Avoidance", tags: ["Social Media", "Ethics"], desc: "Tristan Harris shares how tech companies compete for our attention and alter our behavior.", snackable: false },
+        
+          // --- PSYCHOLOGY ---
+          { id: 'ted-tim-urban', title: "Inside the mind of a master procrastinator", author: "Tim Urban | TED", youtubeId: "arj7oStGLkU", genre: "Psychology", duration: "14:03", requiredXP: 0, coreDrive: "Unpredictability", tags: ["Behavior", "Humor"], desc: "Tim Urban encourages us to think harder about what we're really procrastinating on.", snackable: true },
+          { id: 'ted-brene-b', title: "The power of vulnerability", author: "Brené Brown | TED", youtubeId: "iCvmsMzlF7o", genre: "Psychology", duration: "20:19", requiredXP: 0, coreDrive: "Social Influence", tags: ["Vulnerability", "Connection"], desc: "Brené Brown studies human connection -- our ability to empathize, belong, love.", snackable: false },
+          { id: 'ted-amy-c', title: "Your body language may shape who you are", author: "Amy Cuddy | TED", youtubeId: "Ks-_Mh1QhMc", genre: "Psychology", duration: "21:02", requiredXP: 0, coreDrive: "Empowerment", tags: ["Body Language", "Confidence"], desc: "Amy Cuddy argues that 'power posing' can affect testosterone and cortisol levels in the brain.", snackable: false },
+          { id: 'ted-susan-c', title: "The power of introverts", author: "Susan Cain | TED", youtubeId: "c0KYU2j0TM4", genre: "Psychology", duration: "19:04", requiredXP: 0, coreDrive: "Ownership", tags: ["Introversion", "Personality"], desc: "Susan Cain argues that introverts bring extraordinary talents and abilities to the world.", snackable: false },
+          { id: 'ted-kelly-m', title: "How to make stress your friend", author: "Kelly McGonigal | TED", youtubeId: "RcGyVTAoXEU", genre: "Psychology", duration: "14:28", requiredXP: 0, coreDrive: "Epic Meaning", tags: ["Stress", "Health"], desc: "Kelly McGonigal urges us to see stress as a positive, and introduces us to an unsung mechanism for stress reduction.", snackable: true },
+          { id: 'ted-dan-g', title: "The surprising science of happiness", author: "Dan Gilbert | TED", youtubeId: "4q1dOecN-Z4", genre: "Psychology", duration: "21:16", requiredXP: 0, coreDrive: "Unpredictability", tags: ["Happiness", "Brain"], desc: "Dan Gilbert challenges the idea that we’ll be miserable if we don’t get what we want.", snackable: false },
+          { id: 'ted-carol-d', title: "The power of believing that you can improve", author: "Carol Dweck | TED", youtubeId: "_X0mgOOSpLU", genre: "Psychology", duration: "10:20", requiredXP: 0, coreDrive: "Empowerment", tags: ["Growth Mindset", "Learning"], desc: "Carol Dweck researches 'growth mindset' — the idea that we can grow our brain's capacity.", snackable: true },
+          { id: 'ted-adam-g', title: "The surprising habits of original thinkers", author: "Adam Grant | TED", youtubeId: "fxbCHn6gE3U", genre: "Psychology", duration: "15:25", requiredXP: 0, coreDrive: "Unpredictability", tags: ["Creativity", "Innovation"], desc: "Adam Grant explores how original thinkers come up with great ideas and bring them into the world.", snackable: false },
+        
+          // --- LEADERSHIP ---
+          { id: 'ted-simon-sinek', title: "How great leaders inspire action", author: "Simon Sinek | TED", youtubeId: "qp0HIF3SfI4", genre: "Leadership", duration: "18:04", requiredXP: 0, coreDrive: "Epic Meaning", tags: ["Inspiration", "Why"], desc: "Simon Sinek presents a simple but powerful model for inspirational leadership.", snackable: false },
+          { id: 'ted-sheryl-s', title: "Why we have too few women leaders", author: "Sheryl Sandberg | TED", youtubeId: "18uDutylDa4", genre: "Leadership", duration: "14:58", requiredXP: 0, coreDrive: "Empowerment", tags: ["Women", "Work"], desc: "Sheryl Sandberg looks at why a smaller percentage of women than men reach the top of their professions.", snackable: true },
+          { id: 'ted-roselinde-t', title: "What it takes to be a great leader", author: "Roselinde Torres | TED", youtubeId: "aUYSDEYdmzw", genre: "Leadership", duration: "09:19", requiredXP: 0, coreDrive: "Ownership", tags: ["Management", "Future"], desc: "Roselinde Torres describes three crucial questions that potential leaders need to ask to thrive.", snackable: true },
+          { id: 'ted-stanley-m', title: "Listen, learn... then lead", author: "Stanley McChrystal | TED", youtubeId: "FmpIMt95ndU", genre: "Leadership", duration: "15:38", requiredXP: 0, coreDrive: "Social Influence", tags: ["Military", "Teamwork"], desc: "Four-star general Stanley McChrystal shares what he learned about leadership over his decades in the military.", snackable: false },
+          { id: 'ted-drew-d', title: "Everyday leadership", author: "Drew Dudley | TED", youtubeId: "HR24QQGAGOc", genre: "Leadership", duration: "06:14", requiredXP: 0, coreDrive: "Epic Meaning", tags: ["Everyday", "Impact"], desc: "Drew Dudley calls on all of us to celebrate leadership as the everyday act of improving each other's lives.", snackable: true },
+          { id: 'ted-lorna-d', title: "A guide to collaborative leadership", author: "Lorna Davis | TED", youtubeId: "1C1o9J-E0zE", genre: "Leadership", duration: "14:13", requiredXP: 0, coreDrive: "Social Influence", tags: ["Collaboration", "Hero"], desc: "Lorna Davis discusses the shift from 'hero' leadership to radical interdependence.", snackable: true },
+          { id: 'ted-julian-t', title: "How to speak so that people want to listen", author: "Julian Treasure | TED", youtubeId: "eIho2S0ZahI", genre: "Leadership", duration: "09:58", requiredXP: 0, coreDrive: "Empowerment", tags: ["Communication", "Voice"], desc: "Julian Treasure demonstrates the how-to's of powerful speaking.", snackable: true },
+        
+          // --- BUSINESS ---
+          { id: 'ted-dan-pink', title: "The puzzle of motivation", author: "Dan Pink | TED", youtubeId: "rrkrvAUbU9Y", genre: "Business", duration: "18:36", requiredXP: 0, coreDrive: "Ownership", tags: ["Work", "Motivation"], desc: "Dan Pink examines the puzzle of motivation and traditional rewards.", snackable: false },
+          { id: 'ted-seth-g', title: "How to get your ideas to spread", author: "Seth Godin | TED", youtubeId: "xBIVlM435Zg", genre: "Business", duration: "17:01", requiredXP: 0, coreDrive: "Unpredictability", tags: ["Marketing", "Ideas"], desc: "Seth Godin argues that bad or bizarre ideas are more successful than boring ones.", snackable: false },
+          { id: 'ted-richard-b', title: "Life at 30,000 feet", author: "Richard Branson | TED", youtubeId: "tP4K1m349-o", genre: "Business", duration: "29:54", requiredXP: 0, coreDrive: "Accomplishment", tags: ["Entrepreneurship", "Success"], desc: "Richard Branson talks about the ups and downs of his career and his approach to business.", snackable: false },
+          { id: 'ted-knut-h', title: "How to build a business that lasts 100 years", author: "Martin Reeves | TED", youtubeId: "r-kL1eUqJk4", genre: "Business", duration: "14:16", requiredXP: 0, coreDrive: "Epic Meaning", tags: ["Strategy", "Resilience"], desc: "Martin Reeves shares statistics on corporate lifespans and how to build resilient organizations.", snackable: true },
+          { id: 'ted-navi-r', title: "Creative problem-solving in the face of extreme limits", author: "Navi Radjou | TED", youtubeId: "cjdjqTmXh-8", genre: "Business", duration: "16:20", requiredXP: 0, coreDrive: "Empowerment", tags: ["Innovation", "Frugality"], desc: "Navi Radjou explains 'jugaad', or frugal innovation, creating more value with limited resources.", snackable: false },
+          { id: 'ted-shawn-a', title: "The happy secret to better work", author: "Shawn Achor | TED", youtubeId: "fLJsdqxnZb0", genre: "Business", duration: "12:20", requiredXP: 0, coreDrive: "Social Influence", tags: ["Happiness", "Productivity"], desc: "Shawn Achor argues that happiness inspires us to be more productive.", snackable: true },
+          { id: 'ted-bill-g', title: "Innovating to zero!", author: "Bill Gates | TED", youtubeId: "JaF-fq2Zn7I", genre: "Business", duration: "29:14", requiredXP: 0, coreDrive: "Epic Meaning", tags: ["Energy", "Future"], desc: "Bill Gates talks about energy futures and the need to innovate to zero carbon emissions.", snackable: false },
+        
+          // --- HEALTH ---
+          { id: 'ted-robert-waldinger', title: "What makes a good life?", author: "Robert Waldinger | TED", youtubeId: "8KkKuTCFvzI", genre: "Health", duration: "12:46", requiredXP: 0, coreDrive: "Social Influence", tags: ["Happiness", "Relationships"], desc: "Robert Waldinger shares lessons from a 75-year-old study on adult development.", snackable: true },
+          { id: 'ted-jamie-o', title: "Teach every child about food", author: "Jamie Oliver | TED", youtubeId: "go_QOzc79Uc", genre: "Health", duration: "21:53", requiredXP: 0, coreDrive: "Epic Meaning", tags: ["Food", "Education"], desc: "Jamie Oliver shares powerful stories to make the case for food education.", snackable: false },
+          { id: 'ted-matthew-w', title: "Sleep is your superpower", author: "Matt Walker | TED", youtubeId: "qSqVgixuiMA", genre: "Health", duration: "19:18", requiredXP: 0, coreDrive: "Avoidance", tags: ["Sleep", "Science"], desc: "Matt Walker explains the wonderful good things that happen when you get sleep.", snackable: false },
+          { id: 'ted-mary-r', title: "10 things you didn't know about orgasm", author: "Mary Roach | TED", youtubeId: "J2X31M428IQ", genre: "Health", duration: "16:43", requiredXP: 0, coreDrive: "Unpredictability", tags: ["Science", "Humor"], desc: "Mary Roach delves into obscure scientific research on an intimate topic.", snackable: false },
+          { id: 'ted-ben-g', title: "Battling bad science", author: "Ben Goldacre | TED", youtubeId: "h4MhbkWJzKk", genre: "Health", duration: "14:18", requiredXP: 0, coreDrive: "Ownership", tags: ["Medicine", "Science"], desc: "Ben Goldacre shows us how evidence can be distorted in medicine.", snackable: true },
+          { id: 'ted-guy-w', title: "Why we all need to practice emotional first aid", author: "Guy Winch | TED", youtubeId: "F2hc2FLOdhI", genre: "Health", duration: "17:24", requiredXP: 0, coreDrive: "Empowerment", tags: ["Mental Health", "Emotions"], desc: "Guy Winch makes the case for practicing emotional hygiene.", snackable: false },
+          { id: 'ted-peter-a', title: "Is the obesity crisis hiding a bigger problem?", author: "Peter Attia | TED", youtubeId: "UMhLBPPtlrY", genre: "Health", duration: "16:21", requiredXP: 0, coreDrive: "Unpredictability", tags: ["Medicine", "Obesity"], desc: "Peter Attia explores the medical and personal assumptions surrounding obesity and diabetes.", snackable: false },
+        
+          // --- ARTS ---
+          { id: 'ted-ken-robinson', title: "Do schools kill creativity?", author: "Sir Ken Robinson | TED", youtubeId: "iG9CE55wbtY", genre: "Arts", duration: "19:24", requiredXP: 0, coreDrive: "Empowerment", tags: ["Education", "Creativity"], desc: "Sir Ken Robinson makes a profoundly moving case for creating an education system that nurtures creativity.", snackable: false },
+          { id: 'ted-amanda-p', title: "The art of asking", author: "Amanda Palmer | TED", youtubeId: "xMj_P_6H69g", genre: "Arts", duration: "13:46", requiredXP: 0, coreDrive: "Social Influence", tags: ["Music", "Connection"], desc: "Amanda Palmer examines the relationship between artists and fans in the digital age.", snackable: true },
+          { id: 'ted-elizabeth-g', title: "Your elusive creative genius", author: "Elizabeth Gilbert | TED", youtubeId: "86x-u-tz0MA", genre: "Arts", duration: "19:08", requiredXP: 0, coreDrive: "Epic Meaning", tags: ["Creativity", "Writing"], desc: "Elizabeth Gilbert reflects on the impossible expectations we place on 'geniuses'.", snackable: false },
+          { id: 'ted-david-b', title: "How architecture helped music evolve", author: "David Byrne | TED", youtubeId: "Se8kcf-XAFo", genre: "Arts", duration: "16:04", requiredXP: 0, coreDrive: "Unpredictability", tags: ["Music", "Architecture"], desc: "David Byrne explores how the physical spaces we perform in influence the music we create.", snackable: false },
+          { id: 'ted-mac-b', title: "A visual history of human knowledge", author: "Manuel Lima | TED", youtubeId: "E00QvE4LdO8", genre: "Arts", duration: "14:15", requiredXP: 0, coreDrive: "Accomplishment", tags: ["Design", "Information"], desc: "Manuel Lima traces the history of visualizing human knowledge through trees and networks.", snackable: true },
+          { id: 'ted-sarah-j', title: "My 12 pairs of legs", author: "Aimee Mullins | TED", youtubeId: "JQ0iMulicgg", genre: "Arts", duration: "09:47", requiredXP: 0, coreDrive: "Empowerment", tags: ["Design", "Body"], desc: "Aimee Mullins talks about her prosthetic legs and the power of design.", snackable: true },
+          { id: 'ted-isaac-m', title: "The beautiful math behind the ugliest music", author: "Scott Rickard | TED", youtubeId: "RENk9PK06AQ", genre: "Arts", duration: "09:27", requiredXP: 0, coreDrive: "Unpredictability", tags: ["Music", "Math"], desc: "Scott Rickard explores the mathematical pursuit of creating a completely pattern-less piece of music.", snackable: true }
+        ];
+
+        const SOURCE_QUIZZES = {
+          'ted-sal-khan': [ 
+            { q: "What is the name of the AI tutor that Sal Khan introduces?", options: ["LearnBot", "Khanmigo", "TutorGPT", "AI Scholar"], answer: 1 },
+            { q: "According to Sal Khan, what should the AI's role be when a student asks for the answer?", options: ["Give the answer immediately", "Report the student to the teacher", "Act as a tutor and ask guiding questions", "Lock the screen"], answer: 2 },
+            { q: "What does Sal Khan believe AI can provide for every teacher?", options: ["An excuse to work less", "An amazing teaching assistant", "A replacement for their job", "A tool to grade physical papers"], answer: 1 }
+          ],
+          'ted-tim-urban': [ 
+            { q: "What animal does Tim Urban use to represent the part of the brain that wants easy, fun things?", options: ["The Instant Gratification Monkey", "The Lazy Sloth", "The Distraction Dog", "The Playful Dolphin"], answer: 0 },
+            { q: "According to the speaker, what is the only thing that scares the monkey away?", options: ["The Rational Decision Maker", "The Guilt Monster", "The Panic Monster", "A strict teacher"], answer: 2 },
+            { q: "What does Tim Urban say is the most dangerous kind of procrastination?", options: ["When you have a tight deadline", "When there is no deadline at all", "When you are working in a team", "When you are studying for a test"], answer: 1 }
+          ],
+          'ted-simon-sinek': [ 
+            { q: "What is the concept Simon Sinek uses to explain how great leaders inspire action?", options: ["The Motivation Triangle", "The Golden Circle", "The Leadership Pyramid", "The Power Sphere"], answer: 1 },
+            { q: "According to Sinek, people don't buy what you do, they buy...", options: ["How you do it", "How much it costs", "Why you do it", "Where it was made"], answer: 2 },
+            { q: "Which company does Sinek frequently use as an example of communicating from the 'Inside Out'?", options: ["Microsoft", "Google", "Apple", "IBM"], answer: 2 }
+          ],
+          'ted-dan-pink': [ 
+            { q: "What classic psychological experiment does Dan Pink use to demonstrate motivation?", options: ["The Marshmallow Test", "The Candle Problem", "The Stanford Prison Experiment", "The Milgram Experiment"], answer: 1 },
+            { q: "For tasks requiring cognitive, creative skills, how do 'if-then' financial rewards usually affect performance?", options: ["They significantly improve performance", "They have no effect at all", "They lead to poorer performance", "They only work for older employees"], answer: 2 },
+            { q: "What are the three elements of the new operating system for businesses (intrinsic motivation) that Pink mentions?", options: ["Salary, Benefits, Vacations", "Autonomy, Mastery, Purpose", "Rules, Regulations, Rewards", "Speed, Efficiency, Profit"], answer: 1 }
+          ],
+          'ted-robert-waldinger': [ 
+            { q: "What is the main finding of the 75-year Harvard study on adult development?", options: ["Money is the key to happiness", "Fame brings long-term joy", "Good relationships keep us happier and healthier", "Working hard leads to a long life"], answer: 2 },
+            { q: "What does Robert Waldinger say is 'toxic' to our health?", options: ["Eating too much sugar", "Loneliness", "Working more than 40 hours a week", "Watching too much television"], answer: 1 },
+            { q: "When it comes to close relationships, what matters most according to the study?", options: ["The quantity of friends you have", "How much money your friends make", "The quality of your close relationships", "How often you go to parties"], answer: 2 }
+          ],
+          'ted-ken-robinson': [ 
+            { q: "What does Sir Ken Robinson believe is as important in education as literacy?", options: ["Mathematics", "Science", "Creativity", "Physical Education"], answer: 2 },
+            { q: "According to Robinson, what happens to children's fear of being wrong as they go through the education system?", options: ["They become more courageous", "They are educated out of it / become afraid of making mistakes", "It stays exactly the same", "They learn to embrace failure"], answer: 1 },
+            { q: "Who did Robinson use as an example of someone who needed to move to think, and became a famous choreographer?", options: ["Martha Graham", "Gillian Lynne", "Isadora Duncan", "Twyla Tharp"], answer: 1 }
+          ]
+        };
+
+        const generateGenericQuiz = (video) => [
+          { q: `What was the primary focus of "${video.title}"?`, options: ["The speaker's personal life story", "The core concept introduced in the talk", "A critique of other speakers in the same field", "Unrelated historical facts"], answer: 1 },
+          { q: `How does this talk relate to the '${video.genre}' domain?`, options: ["It challenges existing paradigms or adds new perspectives to the field", "It is completely unrelated to the genre", "It focuses only on the financial aspects of the field", "It is meant primarily for young children"], answer: 0 },
+          { q: `Which Octalysis Core Drive does this talk most strongly appeal to?`, options: ["Scarcity & Impatience", "Avoidance & Loss", video.coreDrive, "Development & Accomplishment"], answer: 2 }
+        ];
+
+        // --- GLOBAL APP STATE & LOGIC ---
+        const App = {
+            state: {
+                view: 'onboarding', // 'onboarding', 'home', 'player', 'quiz', 'success', 'passport', 'community'
+                onboardingStep: 1,
+                activeVideo: null,
+                preferences: { genre: null, learningStyle: null },
+                xp: 0,
+                streak: 1,
+                completedVideos: [],
+                lastQuizScore: { correct: 0, total: 0, xpEarned: 0 },
+                flowState: "Calibrating AI...",
+                coreDrives: {
+                    "Epic Meaning": 5, "Accomplishment": 5, "Empowerment": 5, "Ownership": 5,
+                    "Social Influence": 5, "Scarcity": 0, "Unpredictability": 0, "Avoidance": 0
+                },
+                quizState: {
+                    currentQIndex: 0,
+                    answers: {},
+                    data: []
+                }
+            },
+
+            init() {
+                this.render();
+            },
+
+            setState(newState) {
+                this.state = { ...this.state, ...newState };
+                this.updateFlowState();
+                this.render();
+            },
+
+            updateFlowState() {
+                const { xp, view, preferences } = this.state;
+                if (view === 'onboarding') return;
+                let newFlow = this.state.flowState;
+                if (xp >= 500 && xp < 600) {
+                    newFlow = `Epic Meaning Active. Your journey in ${preferences.genre} begins now.`;
+                } else if (xp >= 600 && xp < 800) {
+                    newFlow = "Digital Body Language logged. Complete assessments to reach the Flow Zone.";
+                } else if (xp >= 800) {
+                    newFlow = "Flow Zone Achieved! Your Skills Passport is now attracting mentor matches.";
+                }
+                if (newFlow !== this.state.flowState) {
+                    this.state.flowState = newFlow;
+                }
+            },
+
+            // --- HANDLERS ---
+            setView(view) {
+                window.scrollTo(0,0);
+                this.setState({ view });
+            },
+
+            setOnboardingGenre(genre) {
+                this.setState({ preferences: { ...this.state.preferences, genre } });
+            },
+
+            setOnboardingStyle(style) {
+                this.setState({ preferences: { ...this.state.preferences, learningStyle: style } });
+            },
+
+            nextOnboardingStep() {
+                if (this.state.onboardingStep === 1 && this.state.preferences.genre) {
+                    this.setState({ onboardingStep: 2 });
+                } else if (this.state.onboardingStep === 2 && this.state.preferences.learningStyle) {
+                    this.setState({ onboardingStep: 3 });
+                } else if (this.state.onboardingStep === 3) {
+                    // Complete onboarding
+                    let boost = { ...this.state.coreDrives };
+                    boost['Epic Meaning'] += 20;
+                    const { genre, learningStyle } = this.state.preferences;
+                    if (genre === 'Technology') boost['Empowerment'] += 10;
+                    if (genre === 'Leadership') boost['Social Influence'] += 10;
+                    if (genre === 'Psychology') boost['Unpredictability'] += 15;
+                    if (genre === 'Business') boost['Ownership'] += 10;
+                    if (genre === 'Health') boost['Avoidance'] += 10;
+                    if (genre === 'Arts') boost['Empowerment'] += 10;
+                    if (learningStyle === 'Snackable') boost['Scarcity'] += 5;
+                    if (learningStyle === 'DeepWork') boost['Accomplishment'] += 10;
+
+                    this.setState({
+                        coreDrives: boost,
+                        xp: 500,
+                        view: 'home'
+                    });
+                }
+            },
+
+            playVideo(videoId) {
+                const video = SOURCE_VIDEOS.find(v => v.id === videoId);
+                if (video && this.state.xp >= video.requiredXP) {
+                    this.setState({ activeVideo: video, view: 'player' });
+                }
+            },
+
+            startQuiz() {
+                const quizData = SOURCE_QUIZZES[this.state.activeVideo.id] || generateGenericQuiz(this.state.activeVideo);
+                this.setState({ 
+                    view: 'quiz', 
+                    quizState: { currentQIndex: 0, answers: {}, data: quizData } 
+                });
+            },
+
+            selectQuizAnswer(idx) {
+                this.setState({
+                    quizState: { 
+                        ...this.state.quizState, 
+                        answers: { ...this.state.quizState.answers, [this.state.quizState.currentQIndex]: idx }
+                    }
+                });
+            },
+
+            nextQuizQuestionOrSubmit() {
+                const { currentQIndex, answers, data } = this.state.quizState;
+                if (currentQIndex < data.length - 1) {
+                    this.setState({ quizState: { ...this.state.quizState, currentQIndex: currentQIndex + 1 } });
+                } else {
+                    // Submit
+                    let correctCount = 0;
+                    data.forEach((q, i) => {
+                        if (answers[i] === q.answer) correctCount++;
+                    });
+                    
+                    const xpEarned = correctCount * 100;
+                    let newCompleted = [...this.state.completedVideos];
+                    let newStreak = this.state.streak;
+                    
+                    if (!newCompleted.includes(this.state.activeVideo.id)) {
+                        newCompleted.push(this.state.activeVideo.id);
+                        newStreak += 1;
+                    }
+
+                    let newDrives = { ...this.state.coreDrives };
+                    if (correctCount > 0) {
+                        newDrives[this.state.activeVideo.coreDrive] += (correctCount * 5);
+                        newDrives["Accomplishment"] += (correctCount * 10);
+                    }
+
+                    this.setState({
+                        lastQuizScore: { correct: correctCount, total: data.length, xpEarned },
+                        xp: this.state.xp + xpEarned,
+                        completedVideos: newCompleted,
+                        streak: newStreak,
+                        coreDrives: newDrives,
+                        view: 'success'
+                    });
+                }
+            },
+
+            // --- RENDERING HELPERS ---
+            render() {
+                const container = document.getElementById('app');
+                let content = '';
+
+                // Add Navbar if not in onboarding
+                if (this.state.view !== 'onboarding') {
+                    content += this.getNavbarHTML();
+                }
+
+                // Render specific view
+                switch (this.state.view) {
+                    case 'onboarding': content += this.getOnboardingHTML(); break;
+                    case 'home': content += this.getHomeHTML(); break;
+                    case 'player': content += this.getPlayerHTML(); break;
+                    case 'quiz': content += this.getQuizHTML(); break;
+                    case 'success': content += this.getSuccessHTML(); break;
+                    case 'passport': content += this.getPassportHTML(); break;
+                    case 'community': content += this.getCommunityHTML(); break;
+                }
+
+                // Add AI Toast
+                if (this.state.view !== 'onboarding' && this.state.view !== 'quiz') {
+                    content += this.getAIToastHTML();
+                }
+
+                container.innerHTML = content;
+                lucide.createIcons();
+            },
+
+            getNavbarHTML() {
+                return `
+                <nav class="fixed top-0 w-full z-50 bg-gradient-to-b from-[#0a0a0a] via-[#101010]/90 to-transparent pb-6 pt-4 transition-all duration-300 backdrop-blur-sm border-b border-white/5">
+                  <div class="flex items-center justify-between px-4 md:px-8 max-w-[1600px] mx-auto">
+                    <div class="flex items-center gap-6 md:gap-10">
+                      <h1 class="text-red-600 text-2xl md:text-3xl font-black tracking-tighter cursor-pointer" onclick="App.setView('home')">
+                        LEARNFLIX
+                      </h1>
+                      <div class="hidden md:flex gap-6 text-sm font-bold text-gray-400">
+                        <span class="cursor-pointer transition-colors flex items-center gap-1.5 hover:text-white ${this.state.view === 'home' ? 'text-white' : ''}" onclick="App.setView('home')">
+                          <i data-lucide="globe" class="w-4 h-4"></i> Hub
+                        </span>
+                        <span class="cursor-pointer transition-colors flex items-center gap-1.5 hover:text-white ${this.state.view === 'community' ? 'text-green-400' : ''}" onclick="App.setView('community')">
+                          <i data-lucide="users" class="w-4 h-4"></i> Community
+                        </span>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-3 md:gap-4">
+                      <div class="hidden sm:flex items-center gap-1 text-orange-500 font-bold bg-orange-500/10 px-3 py-1.5 rounded-lg border border-orange-500/20" title="Daily Streak (Avoidance)">
+                        <i data-lucide="flame" class="w-4 h-4 text-orange-500 fill-orange-500"></i>
+                        <span class="text-sm">${this.state.streak}</span>
+                      </div>
+                      <div class="flex items-center gap-1.5 bg-zinc-900 px-4 py-1.5 rounded-lg border border-zinc-700 shadow-md">
+                        <i data-lucide="star" class="w-4 h-4 text-yellow-500 fill-yellow-500"></i>
+                        <span class="font-bold text-sm">${this.state.xp} XP</span>
+                      </div>
+                      <div onclick="App.setView('passport')" class="flex items-center gap-2 px-4 py-1.5 rounded-lg border cursor-pointer transition ${this.state.view === 'passport' ? 'bg-blue-600/40 border-blue-400 text-white' : 'bg-blue-600/20 hover:bg-blue-600/40 text-blue-400 border-blue-500/30'}">
+                        <i data-lucide="shield-question" class="w-4 h-4"></i>
+                        <span class="hidden md:block font-bold text-sm">Passport</span>
+                      </div>
+                    </div>
+                  </div>
+                </nav>`;
+            },
+
+            getAIToastHTML() {
+                return `
+                <div class="fixed bottom-6 right-6 z-50 flex items-center gap-3 bg-zinc-900/95 backdrop-blur-md border border-purple-500/30 p-4 rounded-xl shadow-2xl max-w-sm animate-fade-in-up">
+                  <div class="bg-purple-500/20 p-2 rounded-full shrink-0">
+                    <i data-lucide="brain-circuit" class="w-6 h-6 text-purple-400 animate-pulse"></i>
+                  </div>
+                  <div>
+                    <p class="text-[10px] text-purple-400 font-bold uppercase tracking-wider mb-0.5">AI Game Master</p>
+                    <p class="text-xs text-gray-300 leading-snug">${this.state.flowState}</p>
+                  </div>
+                </div>`;
+            },
+
+            getOnboardingHTML() {
+                const step = this.state.onboardingStep;
+                const genre = this.state.preferences.genre;
+                const learningStyle = this.state.preferences.learningStyle;
+                
+                const genres = [
+                    { id: 'Technology', icon: 'cpu', color: 'blue', desc: 'Future tech & AI systems' },
+                    { id: 'Psychology', icon: 'brain-circuit', color: 'purple', desc: 'Mind & behavior' },
+                    { id: 'Leadership', icon: 'trending-up', color: 'green', desc: 'Influence & growth' },
+                    { id: 'Business', icon: 'briefcase', color: 'yellow', desc: 'Entrepreneurship & strategy' },
+                    { id: 'Health', icon: 'heart-pulse', color: 'red', desc: 'Wellness & happiness' },
+                    { id: 'Arts', icon: 'palette', color: 'pink', desc: 'Creativity & design' },
+                ];
+
+                let content = `
+                <div class="min-h-screen flex flex-col items-center justify-center p-4 bg-[url('https://images.unsplash.com/photo-1550751827-4bd374c3f58b?q=80&w=2564&auto=format&fit=crop')] bg-cover bg-center">
+                  <div class="absolute inset-0 bg-[#0a0a0a]/90 backdrop-blur-md"></div>
+                  
+                  <div class="relative z-10 w-full max-w-4xl bg-zinc-900/90 border border-zinc-800 p-6 md:p-12 rounded-3xl shadow-2xl">
+                    <div class="flex items-center justify-center gap-3 mb-8">
+                      ${step === 3 ? '<i data-lucide="sparkles" class="w-8 h-8 text-yellow-500 animate-pulse"></i>' : '<i data-lucide="brain-circuit" class="w-8 h-8 text-purple-500"></i>'}
+                      <h1 class="text-2xl md:text-3xl font-black text-white text-center">
+                        ${step === 3 ? "Your Calling Revealed" : "AI Profiling Initialization"}
+                      </h1>
+                    </div>`;
+
+                if (step === 1) {
+                    content += `
+                    <div class="animate-fade-in">
+                      <h2 class="text-xl font-bold text-center mb-2">What domain sparks your curiosity?</h2>
+                      <p class="text-gray-400 text-center text-sm mb-8">We will hand-pick Official TED Talks matching your exact interest.</p>
+                      
+                      <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
+                        ${genres.map(item => `
+                          <div onclick="App.setOnboardingGenre('${item.id}')" class="p-4 md:p-6 rounded-2xl border-2 cursor-pointer transition-all flex flex-col items-center text-center gap-3 ${genre === item.id ? `border-${item.color}-500 bg-${item.color}-500/10 shadow-[0_0_20px_rgba(0,0,0,0.5)] scale-[1.02]` : 'border-zinc-700 hover:border-zinc-500 bg-zinc-800/50'}">
+                            <i data-lucide="${item.icon}" class="w-8 h-8 md:w-10 md:h-10 ${genre === item.id ? `text-${item.color}-400` : 'text-gray-400'}"></i>
+                            <div>
+                              <h3 class="font-bold text-white text-sm md:text-base mb-1">${item.id}</h3>
+                              <p class="text-[10px] md:text-xs text-gray-400 leading-tight">${item.desc}</p>
+                            </div>
+                          </div>
+                        `).join('')}
+                      </div>
+                    </div>`;
+                }
+
+                if (step === 2) {
+                    content += `
+                    <div class="animate-fade-in">
+                      <h2 class="text-xl font-bold text-center mb-2">Select your learning cadence.</h2>
+                      <p class="text-gray-400 text-center text-sm mb-8">We use this to set the AI Game Master's difficulty curve.</p>
+                      
+                      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                        <div onclick="App.setOnboardingStyle('Snackable')" class="p-6 md:p-8 rounded-2xl border-2 cursor-pointer transition-all flex flex-col items-center text-center gap-4 ${learningStyle === 'Snackable' ? 'border-yellow-500 bg-yellow-500/10 scale-[1.02]' : 'border-zinc-700 hover:border-zinc-500 bg-zinc-800/50'}">
+                          <i data-lucide="zap" class="w-12 h-12 ${learningStyle === 'Snackable' ? 'text-yellow-400' : 'text-gray-400'}"></i>
+                          <div>
+                            <h3 class="font-bold text-white text-lg mb-2">Snackable Quests</h3>
+                            <p class="text-sm text-gray-400">Micro-learning (under 15 mins). High energy, quick XP loops to build habits. Pull model.</p>
+                          </div>
+                        </div>
+                        <div onclick="App.setOnboardingStyle('DeepWork')" class="p-6 md:p-8 rounded-2xl border-2 cursor-pointer transition-all flex flex-col items-center text-center gap-4 ${learningStyle === 'DeepWork' ? 'border-blue-500 bg-blue-500/10 scale-[1.02]' : 'border-zinc-700 hover:border-zinc-500 bg-zinc-800/50'}">
+                          <i data-lucide="book-open" class="w-12 h-12 ${learningStyle === 'DeepWork' ? 'text-blue-400' : 'text-gray-400'}"></i>
+                          <div>
+                            <h3 class="font-bold text-white text-lg mb-2">Deep Work Masterclasses</h3>
+                            <p class="text-sm text-gray-400">Deep dives (15+ mins). Intense focus, massive XP. Requires entering the Flow Zone.</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>`;
+                }
+
+                if (step === 3) {
+                    content += `
+                    <div class="animate-fade-in text-center py-8">
+                      <div class="bg-yellow-500/10 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6 border border-yellow-500/50 shadow-[0_0_30px_rgba(234,179,8,0.3)]">
+                        <i data-lucide="star" class="w-12 h-12 text-yellow-500 fill-yellow-500"></i>
+                      </div>
+                      <h2 class="text-3xl font-black text-white mb-4">You Have Been Chosen.</h2>
+                      <p class="text-lg text-gray-300 mb-8 max-w-lg mx-auto leading-relaxed">
+                        The world needs visionaries in <span class="text-white font-bold bg-zinc-800 px-2 py-1 rounded">${genre}</span>. 
+                        Because you've stepped up to this challenge, we are granting you a <span class="text-yellow-500 font-bold">500 XP Welcome Bonus</span> to kickstart your journey.
+                      </p>
+                      <div class="bg-zinc-800/50 border border-zinc-700 inline-block px-6 py-3 rounded-xl mb-8">
+                        <p class="text-sm text-gray-400 font-bold uppercase tracking-widest">Current Balance</p>
+                        <p class="text-3xl font-black text-yellow-500">500 XP</p>
+                      </div>
+                    </div>`;
+                }
+
+                const isDisabled = (step === 1 && !genre) || (step === 2 && !learningStyle);
+                content += `
+                    <button onclick="App.nextOnboardingStep()" ${isDisabled ? 'disabled' : ''} class="w-full bg-red-600 hover:bg-red-700 disabled:bg-zinc-800 disabled:text-zinc-600 text-white font-bold py-4 rounded-xl transition-all text-lg shadow-[0_0_15px_rgba(220,38,38,0.4)]">
+                      ${step === 1 ? 'Next Phase' : step === 2 ? 'Finalize Profile' : 'Accept Quest & Enter Ecosystem'}
+                    </button>
+                  </div>
+                </div>`;
+                return content;
+            },
+
+            getHomeHTML() {
+                const { preferences, completedVideos } = this.state;
+                const heroVideo = SOURCE_VIDEOS.find(v => v.genre === preferences.genre) || SOURCE_VIDEOS[0];
+                const otherVideos = SOURCE_VIDEOS.filter(v => v.id !== heroVideo.id).sort((a, b) => {
+                    const aScore = (a.genre === preferences.genre ? 2 : 0) + ((a.snackable === (preferences.learningStyle === 'Snackable')) ? 1 : 0);
+                    const bScore = (b.genre === preferences.genre ? 2 : 0) + ((b.snackable === (preferences.learningStyle === 'Snackable')) ? 1 : 0);
+                    return bScore - aScore;
+                });
+                const recommendations = otherVideos.slice(0, 3);
+
+                return `
+                <div class="pb-32 w-full max-w-[1600px] mx-auto pt-16">
+                  <div class="relative w-full h-[70vh] min-h-[550px] flex items-center rounded-b-[3rem] md:rounded-b-[4rem] overflow-hidden shadow-2xl mx-2 md:mx-4 w-[calc(100%-16px)] md:w-[calc(100%-32px)]">
+                    <div class="absolute inset-0">
+                      <img src="https://img.youtube.com/vi/${heroVideo.youtubeId}/maxresdefault.jpg" onerror="this.src='https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=2000&auto=format&fit=crop'" alt="Hero" class="w-full h-full object-cover opacity-40" />
+                      <div class="absolute inset-0 bg-gradient-to-r from-[#101010] via-[#101010]/95 to-[#101010]/30"></div>
+                      <div class="absolute inset-0 bg-gradient-to-t from-[#101010] via-transparent to-transparent"></div>
+                    </div>
+                    
+                    <div class="relative z-10 px-6 md:px-12 lg:px-20 w-full animate-fade-in">
+                      <div class="flex flex-wrap items-center gap-3 mb-5">
+                        <span class="bg-red-600 text-white text-[10px] md:text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider flex items-center gap-1 shadow-[0_0_15px_rgba(220,38,38,0.5)]">
+                          <i data-lucide="play-circle" class="w-3 h-3"></i> Official TED
+                        </span>
+                        <span class="bg-zinc-800 border border-zinc-700 text-gray-300 text-[10px] md:text-xs font-bold px-3 py-1 rounded-full uppercase">
+                          ${heroVideo.genre} (Your Pick)
+                        </span>
+                        <span class="flex items-center gap-1.5 text-gray-300 text-xs md:text-sm font-bold bg-black/50 px-3 py-1 rounded-full">
+                          <i data-lucide="globe" class="w-3.5 h-3.5 text-blue-400"></i> CD: ${heroVideo.coreDrive}
+                        </span>
+                      </div>
+                      <h2 class="text-4xl md:text-6xl lg:text-7xl font-black mb-4 leading-[1.1] drop-shadow-xl max-w-4xl text-white">
+                        ${heroVideo.title}
+                      </h2>
+                      <p class="text-base md:text-lg text-gray-400 mb-8 line-clamp-3 drop-shadow-md max-w-2xl font-medium">
+                        ${heroVideo.desc}
+                      </p>
+                      <div class="flex flex-wrap items-center gap-4">
+                        <button onclick="App.playVideo('${heroVideo.id}')" class="flex items-center gap-2 bg-white text-black px-8 py-4 rounded-xl font-bold text-lg hover:bg-gray-200 transition active:scale-95 shadow-[0_0_30px_rgba(255,255,255,0.3)]">
+                          <i data-lucide="play" class="w-6 h-6 fill-black"></i> Begin Module
+                        </button>
+                        <div class="flex items-center gap-2 text-sm text-gray-400 font-semibold bg-zinc-900/60 border border-zinc-700 px-6 py-4 rounded-xl backdrop-blur-md">
+                          <i data-lucide="${heroVideo.snackable ? 'zap' : 'book-open'}" class="w-5 h-5 ${heroVideo.snackable ? 'text-yellow-500' : 'text-blue-500'}"></i>
+                          ${heroVideo.snackable ? 'Snackable Quest' : 'Deep Work Masterclass'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="relative z-20 -mt-10 px-6 md:px-12 lg:px-20 mb-16">
+                    <div class="flex items-center justify-between mb-6">
+                      <h3 class="text-2xl md:text-3xl font-black text-white tracking-tight">Expand Your Horizons</h3>
+                      <span class="text-sm font-bold text-gray-400">${SOURCE_VIDEOS.length} Modules Available</span>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                      ${recommendations.map(video => `
+                        <div onclick="App.playVideo('${video.id}')" class="bg-zinc-900 border border-zinc-800 rounded-3xl overflow-hidden hover:border-zinc-600 transition-all cursor-pointer group flex flex-col shadow-xl hover:shadow-[0_15px_40px_rgba(0,0,0,0.6)] h-full">
+                          <div class="w-full aspect-video relative overflow-hidden shrink-0">
+                            <img src="https://img.youtube.com/vi/${video.youtubeId}/mqdefault.jpg" alt="${video.title}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity group-hover:scale-105 duration-700" />
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent flex items-center justify-center group-hover:bg-black/40 transition-all">
+                               <i data-lucide="play-circle" class="w-12 h-12 text-white opacity-80 group-hover:text-red-500 group-hover:opacity-100 transition-all shadow-xl rounded-full"></i>
+                            </div>
+                            ${completedVideos.includes(video.id) ? `
+                            <div class="absolute top-3 right-3 bg-green-500 text-white p-1.5 rounded-full shadow-lg">
+                              <i data-lucide="check-square" class="w-4 h-4"></i>
+                            </div>` : ''}
+                          </div>
+                          
+                          <div class="p-6 flex flex-col justify-between flex-1">
+                            <div>
+                              <div class="flex flex-wrap items-center gap-2 mb-3">
+                                <span class="bg-red-600/20 border border-red-600/30 text-red-400 text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider">TED</span>
+                                <span class="bg-zinc-800 border border-zinc-700 text-gray-300 text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider">${video.genre}</span>
+                                ${video.snackable ? 
+                                  `<span class="text-yellow-500 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1"><i data-lucide="zap" class="w-3 h-3"></i> Snackable</span>` : 
+                                  `<span class="text-blue-400 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1"><i data-lucide="book-open" class="w-3 h-3"></i> Deep Work</span>`
+                                }
+                              </div>
+                              <h4 class="text-xl font-black text-white mb-2 leading-tight line-clamp-2">${video.title}</h4>
+                              <p class="text-gray-400 font-bold text-sm mb-3">${video.author}</p>
+                            </div>
+                            <p class="text-gray-400 text-sm leading-relaxed line-clamp-3">${video.desc}</p>
+                          </div>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                </div>`;
+            },
+
+            getPlayerHTML() {
+                const video = this.state.activeVideo;
+                const isCompleted = this.state.completedVideos.includes(video.id);
+                
+                return `
+                <div class="min-h-screen bg-[#0a0a0a] pt-24 pb-12 px-4 md:px-8">
+                  <div class="max-w-[1500px] mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8 items-start relative">
+                    
+                    <div class="lg:col-span-2 flex flex-col w-full">
+                      <button onclick="App.setView('home')" class="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition group bg-zinc-900/50 px-4 py-2 rounded-lg w-fit border border-zinc-800">
+                        <i data-lucide="chevron-left" class="w-5 h-5 group-hover:-translate-x-1 transition-transform"></i>
+                        <span class="font-bold text-sm uppercase tracking-wider">Return to Hub</span>
+                      </button>
+
+                      <div class="relative w-full aspect-video bg-black rounded-3xl overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.6)] border border-zinc-800 mb-8">
+                        <iframe class="absolute top-0 left-0 w-full h-full" src="https://www.youtube.com/embed/${video.youtubeId}?autoplay=1&rel=0&modestbranding=1" title="YouTube player" frameborder="0" allowfullscreen></iframe>
+                      </div>
+                      
+                      <div class="flex flex-wrap items-center gap-2 mb-4">
+                        <span class="bg-red-600/20 border border-red-600/50 text-red-400 text-xs px-3 py-1.5 rounded-md font-bold uppercase tracking-wider flex items-center gap-1.5">
+                          <i data-lucide="play-circle" class="w-3.5 h-3.5"></i> Official TED
+                        </span>
+                        <span class="bg-zinc-800 border border-zinc-700 text-xs px-3 py-1.5 rounded-md text-zinc-300 font-bold uppercase tracking-wider">${video.genre}</span>
+                        ${video.snackable ? 
+                          `<span class="bg-yellow-500/20 border border-yellow-500/30 text-yellow-500 text-xs px-3 py-1.5 rounded-md font-bold uppercase tracking-wider">Snackable</span>` : 
+                          `<span class="bg-blue-500/20 border border-blue-500/30 text-blue-400 text-xs px-3 py-1.5 rounded-md font-bold uppercase tracking-wider">Deep Work</span>`
+                        }
+                      </div>
+                      <h1 class="text-3xl md:text-5xl font-black mb-3 text-white leading-tight">${video.title}</h1>
+                      <p class="text-gray-400 font-bold mb-6 text-xl">${video.author}</p>
+                      <p class="text-gray-300 leading-relaxed text-base md:text-lg bg-zinc-900/40 p-6 rounded-2xl border border-zinc-800/50">${video.desc}</p>
+                    </div>
+
+                    <div class="w-full lg:sticky lg:top-28 flex flex-col gap-6">
+                      <div class="bg-zinc-900 border border-purple-500/40 p-8 rounded-3xl shadow-xl relative overflow-hidden group">
+                        <div class="absolute -top-10 -right-10 w-48 h-48 bg-purple-600/10 blur-3xl rounded-full pointer-events-none group-hover:bg-purple-600/20 transition-all duration-700"></div>
+                        <div class="flex items-center gap-3 mb-5">
+                          <i data-lucide="brain-circuit" class="w-7 h-7 text-purple-400"></i>
+                          <h3 class="font-black text-gray-100 text-xl tracking-tight">AI Calibration</h3>
+                        </div>
+                        <p class="text-sm md:text-base text-gray-300 leading-relaxed mb-6">
+                          This module maps to your <strong class="text-white bg-zinc-800 px-2 py-1 rounded-md">${video.coreDrive}</strong> core drive.<br/><br/>
+                          Pay attention. You will be evaluated based on your comprehension of the talk. Correct answers yield <strong class="text-purple-400">variable XP</strong> and permanently update your Skills Passport.
+                        </p>
+                        <div class="flex flex-wrap gap-2">
+                          ${video.tags.map(t => `<span class="bg-black/50 text-[10px] uppercase font-bold tracking-wider px-3 py-1.5 rounded-md text-zinc-400 border border-zinc-800">${t}</span>`).join('')}
+                        </div>
+                      </div>
+
+                      <div class="bg-zinc-900/80 p-8 rounded-3xl border border-zinc-700 flex flex-col items-center text-center shadow-2xl">
+                        <div class="bg-red-500/10 p-5 rounded-full mb-5">
+                          <i data-lucide="target" class="w-12 h-12 text-red-500"></i>
+                        </div>
+                        <h3 class="font-black text-2xl mb-3 text-white tracking-tight">Knowledge Check</h3>
+                        
+                        <p class="text-gray-400 text-sm mb-8 leading-relaxed">
+                          Earn <strong class="text-white">+100 XP</strong> per correct answer. 
+                        </p>
+                        
+                        <button onclick="App.startQuiz()" class="w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white py-4 px-6 rounded-2xl font-black text-lg transition-all shadow-[0_0_20px_rgba(220,38,38,0.4)] active:scale-95">
+                          ${isCompleted ? "Retake Assessment" : "Initialize Assessment"}
+                        </button>
+                        
+                        ${isCompleted ? `
+                        <div class="flex items-center justify-center gap-2 text-green-400 mt-6 text-sm font-bold bg-green-500/10 w-full py-3.5 rounded-xl border border-green-500/20">
+                          <i data-lucide="check-square" class="w-5 h-5"></i> Module Mastered
+                        </div>` : ''}
+                      </div>
+                    </div>
+                  </div>
+                </div>`;
+            },
+
+            getQuizHTML() {
+                const { currentQIndex, answers, data } = this.state.quizState;
+                const currentQuestion = data[currentQIndex];
+                const isCurrentAnswered = answers[currentQIndex] !== undefined;
+
+                return `
+                <div class="min-h-screen bg-[#0a0a0a] flex flex-col items-center justify-center px-4 py-12 relative overflow-hidden">
+                  <div class="absolute top-0 left-0 w-full h-[50vh] bg-gradient-to-b from-red-900/20 to-transparent pointer-events-none"></div>
+
+                  <div class="w-full max-w-3xl bg-zinc-900 border border-zinc-800 rounded-[2.5rem] p-8 md:p-14 shadow-2xl relative z-10">
+                    <button onclick="App.setView('player')" class="absolute top-6 left-6 text-gray-500 hover:text-white transition bg-zinc-800/50 p-2 rounded-full">
+                      <i data-lucide="x-circle" class="w-6 h-6"></i>
+                    </button>
+
+                    <div class="w-full bg-zinc-800 h-2 mb-10 absolute top-0 left-0 rounded-t-[2.5rem] overflow-hidden">
+                       <div class="bg-red-600 h-full transition-all duration-500 ease-out" style="width: ${((currentQIndex + 1) / data.length) * 100}%"></div>
+                    </div>
+
+                    <div class="text-center mb-10 mt-4">
+                      <div class="flex items-center justify-center gap-2 text-red-500 mb-4">
+                        <i data-lucide="brain-circuit" class="w-5 h-5"></i>
+                        <span class="text-xs font-bold tracking-widest uppercase">Question ${currentQIndex + 1} of ${data.length}</span>
+                      </div>
+                      <h3 class="text-2xl md:text-3xl lg:text-4xl font-black text-white leading-tight">
+                        ${currentQuestion.q}
+                      </h3>
+                    </div>
+
+                    <div class="flex flex-col gap-4 mb-12">
+                      ${currentQuestion.options.map((option, idx) => `
+                        <button onclick="App.selectQuizAnswer(${idx})" class="w-full text-left px-6 py-5 rounded-2xl border-2 transition-all font-bold text-base md:text-lg ${answers[currentQIndex] === idx ? 'border-red-600 bg-red-600/10 text-white shadow-[0_0_25px_rgba(220,38,38,0.2)] scale-[1.02]' : 'border-zinc-700 bg-zinc-800/50 text-gray-300 hover:border-zinc-500 hover:bg-zinc-700'}">
+                          <div class="flex items-center gap-4">
+                            <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 border-2 ${answers[currentQIndex] === idx ? 'border-red-500 bg-red-600/20 text-red-500' : 'border-zinc-600 text-zinc-500'}">
+                              ${String.fromCharCode(65 + idx)}
+                            </div>
+                            <span>${option}</span>
+                          </div>
+                        </button>
+                      `).join('')}
+                    </div>
+
+                    <button onclick="App.nextQuizQuestionOrSubmit()" ${!isCurrentAnswered ? 'disabled' : ''} class="w-full py-5 rounded-2xl font-black text-xl transition-all ${isCurrentAnswered ? 'bg-red-600 hover:bg-red-700 text-white shadow-[0_0_30px_rgba(220,38,38,0.4)]' : 'bg-zinc-800 text-zinc-600 cursor-not-allowed'}">
+                      ${currentQIndex < data.length - 1 ? 'Next Question' : 'Submit Evaluation'}
+                    </button>
+                  </div>
+                </div>`;
+            },
+
+            getSuccessHTML() {
+                const { correct, total, xpEarned } = this.state.lastQuizScore;
+                const video = this.state.activeVideo;
+                const isPerfect = correct === total;
+                const passed = correct > 0;
+
+                return `
+                <div class="min-h-screen bg-[#0a0a0a] flex flex-col items-center justify-center px-4 relative overflow-hidden">
+                  <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] ${isPerfect ? 'bg-yellow-500/10' : (passed ? 'bg-green-500/10' : 'bg-red-600/10')} blur-[150px] rounded-full pointer-events-none"></div>
+
+                  <div class="z-10 flex flex-col items-center text-center animate-fade-in-up max-w-xl w-full">
+                    <div class="w-24 h-24 bg-zinc-900 rounded-full flex items-center justify-center border-4 ${isPerfect ? 'border-yellow-500 shadow-[0_0_50px_rgba(234,179,8,0.4)]' : (passed ? 'border-green-500 shadow-[0_0_50px_rgba(34,197,94,0.4)]' : 'border-gray-600')} mb-6">
+                      <i data-lucide="trophy" class="w-12 h-12 ${isPerfect ? 'text-yellow-500' : (passed ? 'text-green-500' : 'text-gray-500')}"></i>
+                    </div>
+                    
+                    <h1 class="text-4xl md:text-6xl font-black mb-3 text-white">
+                      ${isPerfect ? 'Flawless Mastery!' : (passed ? 'Module Complete!' : 'Needs Review')}
+                    </h1>
+                    <p class="text-gray-400 mb-10 text-lg md:text-xl font-medium">
+                      You scored <strong class="text-white">${correct} out of ${total}</strong> correct.
+                    </p>
+
+                    <div class="w-full bg-zinc-900/80 border border-zinc-700 p-8 rounded-3xl mb-8 flex flex-col gap-6 shadow-2xl">
+                      <div class="flex justify-between items-center border-b border-zinc-800 pb-6">
+                        <span class="text-gray-400 font-bold uppercase tracking-wider text-sm">Total XP Earned</span>
+                        <div class="flex items-center gap-2 text-4xl font-black ${passed ? 'text-white' : 'text-gray-500'}">
+                          <i data-lucide="star" class="w-8 h-8 ${passed ? 'text-yellow-500 fill-yellow-500' : 'text-gray-500'}"></i>
+                          +${xpEarned}
+                        </div>
+                      </div>
+                      
+                      <div class="flex justify-between items-center pt-2">
+                        <span class="text-gray-400 font-bold uppercase tracking-wider text-sm flex items-center gap-2">
+                          <i data-lucide="compass" class="w-4 h-4"></i> Core Drive Boost
+                        </span>
+                        <span class="font-bold px-4 py-2 rounded-lg ${passed ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30' : 'bg-zinc-800 text-gray-500'}">
+                          ${video.coreDrive} +${correct * 5} pts
+                        </span>
+                      </div>
+                    </div>
+
+                    <div class="mb-10 p-6 bg-purple-900/10 border border-purple-500/30 rounded-2xl text-left w-full shadow-lg">
+                      <div class="flex items-center gap-2 mb-3">
+                        <i data-lucide="brain-circuit" class="w-5 h-5 text-purple-400"></i>
+                        <span class="text-sm font-bold text-purple-400 uppercase tracking-wider">AI Game Master</span>
+                      </div>
+                      <p class="text-base text-gray-300 leading-relaxed font-medium">
+                        ${isPerfect ? "Incredible. You are demonstrating absolute competence in this domain. Your Skills Passport has been significantly upgraded." :
+                         passed ? "Good effort. Spaced repetition will help solidify these concepts. Keep engaging to hit the Flow Zone." :
+                         "Don't worry. The system will adapt and provide foundational snacks to help build your competence before trying again."}
+                      </p>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-4 w-full justify-center">
+                      <button onclick="App.setView('passport')" class="bg-blue-600/20 text-blue-400 border border-blue-500/50 hover:bg-blue-600/40 px-8 py-4 rounded-xl font-bold text-lg transition-all">
+                        View Skills Passport
+                      </button>
+                      <button onclick="App.setView('home')" class="bg-white text-black hover:bg-gray-200 px-8 py-4 rounded-xl font-bold text-lg transition-transform hover:scale-105 active:scale-95 shadow-[0_0_30px_rgba(255,255,255,0.2)]">
+                        Back to Hub
+                      </button>
+                    </div>
+                  </div>
+                </div>`;
+            },
+
+            getPassportHTML() {
+                const { coreDrives, xp, preferences } = this.state;
+                const highestDrive = Object.keys(coreDrives).reduce((a, b) => coreDrives[a] > coreDrives[b] ? a : b);
+                let playerType = "The Generalist";
+                if (['Epic Meaning', 'Empowerment'].includes(highestDrive)) playerType = "The Visionary (White Hat)";
+                if (['Accomplishment', 'Ownership'].includes(highestDrive)) playerType = "The Achiever (Left Brain)";
+                if (['Social Influence'].includes(highestDrive)) playerType = "The Socializer (Right Brain)";
+                if (['Unpredictability', 'Scarcity'].includes(highestDrive)) playerType = "The Explorer (Black Hat)";
+
+                return `
+                <div class="min-h-screen bg-[#0a0a0a] py-24 px-4 md:px-8 flex justify-center">
+                  <div class="w-full max-w-6xl">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between mb-10 gap-4 border-b border-zinc-800 pb-6">
+                      <h2 class="text-4xl font-black flex items-center gap-4 text-white tracking-tight">
+                        <i data-lucide="shield-question" class="w-10 h-10 text-blue-500"></i> Skills Passport
+                      </h2>
+                      <button onclick="App.setView('home')" class="bg-zinc-800 hover:bg-zinc-700 px-6 py-3 rounded-xl text-white font-bold transition border border-zinc-700 shadow-md">Return to Hub</button>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                      <div class="flex flex-col gap-8">
+                        <div class="bg-zinc-900 border border-zinc-800 p-8 rounded-3xl flex flex-col items-center text-center shadow-2xl">
+                          <div class="w-32 h-32 bg-zinc-800 rounded-full flex items-center justify-center mb-6 border-4 border-zinc-700 relative">
+                            <i data-lucide="user" class="w-16 h-16 text-gray-400"></i>
+                            <div class="absolute -bottom-3 -right-3 bg-yellow-500 text-black text-sm font-black px-3 py-1.5 rounded-full border-4 border-zinc-900 shadow-lg">
+                              Lv. ${Math.floor(xp / 100) + 1}
+                            </div>
+                          </div>
+                          <h3 class="text-2xl font-black text-white mb-1 tracking-tight">Verified Learner</h3>
+                          <p class="text-blue-400 font-bold text-base mb-8">${playerType}</p>
+                          
+                          <div class="w-full flex justify-between text-sm font-bold text-gray-400 mb-2 uppercase tracking-wider">
+                            <span>Progress</span>
+                            <span class="text-white">${xp} Total XP</span>
+                          </div>
+                          <div class="w-full bg-zinc-800 rounded-full h-3 mb-3">
+                            <div class="bg-yellow-500 h-3 rounded-full transition-all duration-1000 shadow-[0_0_15px_rgba(234,179,8,0.6)]" style="width: ${Math.min((xp % 100) / 100 * 100, 100)}%"></div>
+                          </div>
+                          <p class="text-xs font-semibold text-gray-500">${100 - (xp % 100)} XP to Next Level</p>
+                        </div>
+
+                        <div class="bg-purple-900/10 border border-purple-500/30 p-8 rounded-3xl shadow-xl">
+                          <div class="flex items-center gap-3 mb-4 text-purple-400">
+                            <i data-lucide="brain-circuit" class="w-6 h-6"></i>
+                            <h4 class="font-black text-lg">Digital Body Language</h4>
+                          </div>
+                          <p class="text-sm md:text-base text-gray-300 leading-relaxed font-medium">
+                            Initial Alignment: <strong class="text-white bg-zinc-800 px-2 py-1 rounded-md">${preferences?.genre || 'None'} / ${preferences?.learningStyle || 'None'}</strong>.<br/><br/>
+                            We track your actual performance accuracy. Your highest aptitude is currently <strong class="text-white bg-zinc-800 px-2 py-1 rounded-md">${highestDrive}</strong>. 
+                          </p>
+                        </div>
+                      </div>
+
+                      <div class="lg:col-span-2 bg-zinc-900 border border-zinc-800 p-8 md:p-12 rounded-3xl flex flex-col justify-between shadow-2xl">
+                        <div>
+                          <div class="flex flex-col md:flex-row md:items-center justify-between mb-10 border-b border-zinc-800 pb-6 gap-4">
+                            <h3 class="text-2xl md:text-3xl font-black text-white tracking-tight">Octalysis Core Drives</h3>
+                            <span class="text-sm bg-zinc-800 px-4 py-2 rounded-xl font-mono font-bold text-gray-400 border border-zinc-700">Behavioral Matrix</span>
+                          </div>
+                          
+                          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-8">
+                            ${Object.entries(coreDrives).map(([drive, score]) => `
+                              <div>
+                                <div class="flex justify-between text-base mb-2">
+                                  <span class="text-gray-200 font-bold">${drive}</span>
+                                  <span class="text-gray-400 font-mono font-bold">${score} pts</span>
+                                </div>
+                                <div class="w-full bg-zinc-800 rounded-full h-3 shadow-inner">
+                                  <div class="h-3 rounded-full transition-all duration-1000 ${['Epic Meaning', 'Accomplishment', 'Empowerment', 'Ownership'].includes(drive) ? 'bg-green-500 shadow-[0_0_12px_rgba(34,197,94,0.6)]' : 'bg-purple-500 shadow-[0_0_12px_rgba(168,85,247,0.6)]'}" style="width: ${Math.min(score, 100)}%"></div>
+                                </div>
+                              </div>
+                            `).join('')}
+                          </div>
+                        </div>
+                        
+                        <div class="mt-12 pt-8 border-t border-zinc-800 flex flex-col md:flex-row gap-6 justify-between items-start md:items-center">
+                          <p class="text-sm text-gray-400 leading-relaxed font-medium">
+                            <span class="text-green-500 font-black">Green:</span> White Hat / Left Brain (Long-term Mastery)<br/>
+                            <span class="text-purple-500 font-black">Purple:</span> Black Hat / Right Brain (Urgency & Curiosity)
+                          </p>
+                          <button class="w-full md:w-auto bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 rounded-xl text-base font-black transition-all shadow-[0_0_20px_rgba(37,99,235,0.4)] hover:scale-105 active:scale-95">
+                            Export Passport Data
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>`;
+            },
+
+            getCommunityHTML() {
+                const { xp, coreDrives, preferences } = this.state;
+                const highestDrive = Object.keys(coreDrives).reduce((a, b) => coreDrives[a] > coreDrives[b] ? a : b);
+                
+                let mentorMatch = "Senior Industry Expert";
+                if (highestDrive === 'Epic Meaning') mentorMatch = "Social Impact Director";
+                else if (highestDrive === 'Empowerment') mentorMatch = "Innovation Lead";
+                else if (preferences.genre === 'Technology') mentorMatch = "Senior Systems Architect";
+                else if (preferences.genre === 'Business') mentorMatch = "Strategy Consultant";
+
+                const activities = [
+                    { user: "Sarah J.", action: "reached the Flow Zone!", time: "2m ago", color: "text-blue-400", bg: "bg-blue-500/10" },
+                    { user: "David M.", action: `mastered a module!`, time: "15m ago", color: "text-yellow-400", bg: "bg-yellow-500/10" },
+                    { user: "Elena R.", action: "unlocked a new CD1: Epic Meaning milestone.", time: "1h ago", color: "text-green-400", bg: "bg-green-500/10" },
+                    { user: "Marcus T.", action: "connected with a Senior Systems Architect.", time: "3h ago", color: "text-purple-400", bg: "bg-purple-500/10" }
+                ];
+
+                return `
+                <div class="min-h-screen bg-[#0a0a0a] pt-24 pb-12 px-4 md:px-8">
+                  <div class="max-w-[1500px] mx-auto">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between mb-10 gap-4 border-b border-zinc-800 pb-6">
+                      <div>
+                        <h2 class="text-4xl font-black flex items-center gap-3 text-white tracking-tight">
+                          <i data-lucide="users" class="w-10 h-10 text-green-500"></i> Network & Mentorship
+                        </h2>
+                        <p class="text-gray-400 mt-2 font-medium">Octalysis CD5: Social Influence & Relatedness</p>
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 xl:grid-cols-3 gap-8 items-start">
+                      <div class="xl:col-span-2 flex flex-col gap-8">
+                        <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 shadow-xl relative overflow-hidden">
+                          <div class="absolute top-0 right-0 w-64 h-64 bg-green-500/5 blur-[80px] rounded-full pointer-events-none"></div>
+                          <div class="flex items-center gap-3 mb-4">
+                            <i data-lucide="globe" class="w-6 h-6 text-green-400"></i>
+                            <h3 class="font-black text-white text-xl">Global Community Quest</h3>
+                          </div>
+                          <p class="text-gray-300 font-medium mb-6">
+                            Collectively earn <strong class="text-white">500,000 XP</strong> this week to unlock a live, interactive masterclass with a top-tier industry leader.
+                          </p>
+                          
+                          <div class="w-full flex justify-between text-sm font-bold text-gray-400 mb-2 uppercase tracking-wider">
+                            <span>Current Progress</span>
+                            <span class="text-green-400">342,150 / 500,000 XP</span>
+                          </div>
+                          <div class="w-full bg-zinc-800 rounded-full h-4 mb-2 shadow-inner">
+                            <div class="bg-green-500 h-4 rounded-full transition-all duration-1000 shadow-[0_0_15px_rgba(34,197,94,0.5)]" style="width: 68%"></div>
+                          </div>
+                        </div>
+
+                        <div class="bg-zinc-900/50 border border-zinc-800 rounded-3xl p-8 shadow-lg">
+                          <h3 class="font-black text-white text-xl mb-6 flex items-center gap-2">
+                            <i data-lucide="message-square" class="w-5 h-5 text-gray-400"></i> Live Feed
+                          </h3>
+                          <div class="flex flex-col gap-4">
+                            ${activities.map(item => `
+                              <div class="flex items-center gap-4 bg-black/40 p-4 rounded-2xl border border-zinc-800/50">
+                                <div class="w-10 h-10 rounded-full flex items-center justify-center font-black ${item.bg} ${item.color}">
+                                  ${item.user.charAt(0)}
+                                </div>
+                                <div>
+                                  <p class="text-sm font-bold text-gray-200"><span class="text-white">${item.user}</span> ${item.action}</p>
+                                  <p class="text-xs text-gray-500 font-medium mt-0.5">${item.time}</p>
+                                </div>
+                              </div>
+                            `).join('')}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="xl:col-span-1 flex flex-col gap-8 xl:sticky xl:top-28">
+                        <div class="bg-zinc-900 border border-blue-500/30 rounded-3xl p-8 shadow-2xl relative overflow-hidden">
+                           <div class="absolute -top-10 -right-10 w-40 h-40 bg-blue-600/10 blur-3xl rounded-full pointer-events-none"></div>
+                           <div class="flex items-center gap-3 mb-5">
+                             <i data-lucide="brain-circuit" class="w-7 h-7 text-blue-400"></i>
+                             <h3 class="font-black text-white text-xl tracking-tight">AI Mentorship Match</h3>
+                           </div>
+                           <p class="text-sm text-gray-300 leading-relaxed mb-6 font-medium">
+                             Your Skills Passport indicates high aptitude in <strong class="text-white bg-zinc-800 px-1.5 py-0.5 rounded">${highestDrive}</strong> within the <strong class="text-white bg-zinc-800 px-1.5 py-0.5 rounded">${preferences?.genre || 'Learning'}</strong> domain.
+                           </p>
+                           
+                           <div class="bg-black/50 border border-zinc-800 rounded-2xl p-6 mb-6">
+                             <div class="w-16 h-16 bg-zinc-800 rounded-full flex items-center justify-center mx-auto mb-4 border-2 border-blue-500">
+                                <i data-lucide="briefcase" class="w-6 h-6 text-blue-400"></i>
+                             </div>
+                             <h4 class="font-bold text-white text-center mb-1">Recommended Mentor Profile</h4>
+                             <p class="text-sm text-blue-400 text-center font-bold">${mentorMatch}</p>
+                           </div>
+
+                           <button ${xp < 1000 ? 'disabled' : ''} class="w-full py-4 rounded-xl font-bold text-base transition-all ${xp >= 1000 ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-[0_0_20px_rgba(37,99,235,0.4)]' : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'}">
+                             ${xp >= 1000 ? "Request Connection" : "Unlocks at 1000 XP"}
+                           </button>
+                        </div>
+                      </div>
+
+                    </div>
+                  </div>
+                </div>`;
+            }
+        };
+
+        // Initialize Application
+        document.addEventListener('DOMContentLoaded', () => {
+            App.init();
+        });
+
+    </script>
+</body>
+</html>
